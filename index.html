@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notecard Catalog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ AUTH SCREEN ============ -->
+  <section id="screen-auth" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-mark">NC</div>
+        <h1 id="auth-title">Sign in</h1>
+        <p>Notecard Catalog</p>
+      </div>
+
+      <form id="auth-form">
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" autocomplete="current-password" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" id="auth-submit-btn">Sign in</button>
+      </form>
+
+      <div class="auth-switch">
+        <span id="auth-switch-text">Need an account?</span>
+        <button type="button" id="auth-switch-btn">Create one</button>
+      </div>
+
+      <div class="auth-message" id="auth-message"></div>
+    </div>
+  </section>
+
+  <!-- ============ MAIN APP (shown once logged in) ============ -->
+  <div id="screen-app" class="hidden" style="display:flex; flex-direction:column; min-height:100vh;">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">NC</span>
+        <div>
+          <h1>Notecard Catalog</h1>
+          <div class="tag">study sets · interactive recall</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="user-email" id="user-email"></span>
+        <button class="btn-link" id="signout-btn">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+
+      <!-- ---- DASHBOARD ---- -->
+      <section id="view-dashboard" class="hidden">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Drawer 01</p>
+            <h2>Your study sets</h2>
+            <p class="sub" id="dashboard-count"></p>
+          </div>
+        </div>
+        <div id="set-grid" class="set-grid"></div>
+      </section>
+
+      <!-- ---- SET DETAIL (card list) ---- -->
+      <section id="view-set" class="hidden">
+        <button class="btn-ghost" id="back-to-dashboard" style="margin-bottom:1.2rem;">&larr; All study sets</button>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" id="set-detail-eyebrow">Study set</p>
+            <h2 id="set-detail-title"></h2>
+            <p class="sub" id="set-detail-desc"></p>
+          </div>
+        </div>
+        <div class="set-detail-actions">
+          <button class="btn btn-primary" id="study-flip-btn">Study (flip cards)</button>
+          <button class="btn btn-outline" id="study-quiz-btn">Quiz (multiple choice)</button>
+          <button class="btn btn-outline" id="add-card-btn">+ Add notecard</button>
+          <button class="btn btn-outline" id="edit-set-btn">Edit set</button>
+          <button class="btn btn-outline btn-danger" id="delete-set-btn">Delete set</button>
+        </div>
+        <div id="card-list" class="card-list"></div>
+      </section>
+
+      <!-- ---- STUDY: FLIP MODE ---- -->
+      <section id="view-flip" class="hidden">
+        <button class="btn-ghost" id="flip-back-btn" style="margin-bottom:1.2rem;">&larr; Back to set</button>
+        <div class="study-wrap">
+          <p class="eyebrow" id="flip-set-title" style="font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--gold);"></p>
+          <div class="study-progress-bar"><div id="flip-progress-fill" style="width:0%"></div></div>
+          <div class="flip-scene">
+            <div class="flip-card" id="flip-card">
+              <div class="flip-face flip-front">
+                <span class="face-label">Question</span>
+                <div class="face-body" id="flip-question"></div>
+                <span class="face-hint">tap card to reveal answer</span>
+              </div>
+              <div class="flip-face flip-back">
+                <span class="face-label">Answer</span>
+                <div class="face-body" id="flip-answer"></div>
+                <span class="face-hint">tap to flip back</span>
+              </div>
+            </div>
+          </div>
+          <div class="study-nav">
+            <button class="icon-btn" id="flip-prev">&larr;</button>
+            <span class="nav-count" id="flip-count">1 / 1</span>
+            <button class="icon-btn" id="flip-next">&rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---- STUDY: QUIZ MODE ---- -->
+      <section id="view-quiz" class="hidden">
+        <button class="btn-ghost" id="quiz-back-btn" style="margin-bottom:1.2rem;">&larr; Back to set</button>
+        <div class="study-wrap">
+          <div class="study-progress">
+            <span id="quiz-progress-label">Question 1 of 1</span>
+            <span id="quiz-score-label">Correct: 0</span>
+          </div>
+          <div class="study-progress-bar"><div id="quiz-progress-fill" style="width:0%"></div></div>
+
+          <div class="quiz-question-card">
+            <p class="quiz-label">Choose the correct answer</p>
+            <p class="quiz-question-text" id="quiz-question-text"></p>
+            <div class="quiz-options" id="quiz-options"></div>
+            <p class="quiz-feedback" id="quiz-feedback"></p>
+          </div>
+
+          <button class="btn btn-primary hidden" id="quiz-next-btn">Next question &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ---- QUIZ RESULTS ---- -->
+      <section id="view-results" class="hidden">
+        <div class="results-wrap">
+          <p class="eyebrow">Results</p>
+          <div class="results-score"><span id="results-pct">0</span><span class="pct-sign">%</span></div>
+          <p class="results-caption" id="results-caption"></p>
+          <div class="results-detail" id="results-detail"></div>
+          <div class="results-actions">
+            <button class="btn btn-primary" id="results-retry-btn">Quiz again</button>
+            <button class="btn btn-outline" id="results-back-btn">Back to set</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="loading-line" class="loading-line hidden">Loading…</div>
+
+    </main>
+  </div>
+
+</div>
+
+<!-- ============ MODALS ============ -->
+
+<div id="modal-set" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <h3 id="modal-set-title">New study set</h3>
+    <form id="modal-set-form">
+      <div class="field">
+        <label for="set-title-input">Title</label>
+        <input type="text" id="set-title-input" required maxlength="120" placeholder="e.g. Spanish Verbs — Unit 3">
+      </div>
+      <div class="field">
+        <label for="set-desc-input">Description (optional)</label>
+        <textarea id="set-desc-input" rows="3" maxlength="400" placeholder="What's this set about?"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="modal-set-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="modal-set-submit">Save set</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="modal-card" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <h3 id="modal-card-title">New notecard</h3>
+    <form id="modal-card-form">
+      <div class="field">
+        <label for="card-question-input">Question (front)</label>
+        <textarea id="card-question-input" rows="2" required maxlength="500"></textarea>
+      </div>
+      <div class="field">
+        <label for="card-answer-input">Answer (back)</label>
+        <textarea id="card-answer-input" rows="2" required maxlength="500"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="modal-card-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="modal-card-submit">Save notecard</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Supabase client library -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
