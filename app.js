@@ -3,7 +3,7 @@
 // Vanilla JS + Supabase (auth, Postgres storage via RLS)
 // ============================================================
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ---------------- App state ----------------
 const state = {
@@ -90,10 +90,10 @@ el('auth-form').addEventListener('submit', async (e) => {
 
   try {
     if (authMode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
     } else {
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await sb.auth.signUp({ email, password });
       if (error) throw error;
       if (data.user && !data.session) {
         showAuthMessage('Account created — check your email to confirm, then sign in.', 'info');
@@ -110,10 +110,10 @@ el('auth-form').addEventListener('submit', async (e) => {
 });
 
 el('signout-btn').addEventListener('click', async () => {
-  await supabase.auth.signOut();
+  await sb.auth.signOut();
 });
 
-supabase.auth.onAuthStateChange((_event, session) => {
+sb.auth.onAuthStateChange((_event, session) => {
   if (session && session.user) {
     state.user = session.user;
     el('user-email').textContent = session.user.email;
@@ -138,7 +138,7 @@ async function goToDashboard() {
 
 async function loadSets() {
   setLoading(true);
-  const { data: sets, error } = await supabase
+  const { data: sets, error } = await sb
     .from('study_sets')
     .select('id, title, description, created_at')
     .order('created_at', { ascending: false });
@@ -147,12 +147,12 @@ async function loadSets() {
 
   // card counts, done with one query per set kept simple & explicit
   const enriched = await Promise.all((sets || []).map(async (s) => {
-    const { count } = await supabase
+    const { count } = await sb
       .from('cards')
       .select('id', { count: 'exact', head: true })
       .eq('set_id', s.id);
 
-    const { data: lastAttempt } = await supabase
+    const { data: lastAttempt } = await sb
       .from('quiz_attempts')
       .select('correct_count, total_count')
       .eq('set_id', s.id)
@@ -229,13 +229,13 @@ el('modal-set-form').addEventListener('submit', async (e) => {
   setLoading(true);
   const editingId = state.editingSetId;
   if (editingId) {
-    const { error } = await supabase.from('study_sets')
+    const { error } = await sb.from('study_sets')
       .update({ title, description })
       .eq('id', editingId);
     if (error) { toast(error.message, true); setLoading(false); return; }
     toast('Study set updated.');
   } else {
-    const { error } = await supabase.from('study_sets')
+    const { error } = await sb.from('study_sets')
       .insert({ title, description, user_id: state.user.id });
     if (error) { toast(error.message, true); setLoading(false); return; }
     toast('Study set created.');
@@ -266,7 +266,7 @@ el('delete-set-btn').addEventListener('click', async () => {
   if (!state.currentSet) return;
   if (!confirm(`Delete "${state.currentSet.title}" and all its notecards? This can't be undone.`)) return;
   setLoading(true);
-  const { error } = await supabase.from('study_sets').delete().eq('id', state.currentSet.id);
+  const { error } = await sb.from('study_sets').delete().eq('id', state.currentSet.id);
   setLoading(false);
   if (error) { toast(error.message, true); return; }
   toast('Study set deleted.');
@@ -279,7 +279,7 @@ el('delete-set-btn').addEventListener('click', async () => {
 
 async function openSet(setId) {
   setLoading(true);
-  const { data: set, error } = await supabase
+  const { data: set, error } = await sb
     .from('study_sets').select('*').eq('id', setId).single();
   if (error) { toast(error.message, true); setLoading(false); return; }
 
@@ -292,7 +292,7 @@ async function openSet(setId) {
 }
 
 async function loadCards(setId) {
-  const { data: cards, error } = await supabase
+  const { data: cards, error } = await sb
     .from('cards').select('*').eq('set_id', setId)
     .order('position', { ascending: true })
     .order('created_at', { ascending: true });
@@ -332,7 +332,7 @@ function renderCardList() {
 
 async function deleteCard(cardId) {
   if (!confirm('Delete this notecard?')) return;
-  const { error } = await supabase.from('cards').delete().eq('id', cardId);
+  const { error } = await sb.from('cards').delete().eq('id', cardId);
   if (error) { toast(error.message, true); return; }
   toast('Notecard deleted.');
   await loadCards(state.currentSet.id);
@@ -361,14 +361,14 @@ el('modal-card-form').addEventListener('submit', async (e) => {
 
   setLoading(true);
   if (state.editingCardId) {
-    const { error } = await supabase.from('cards')
+    const { error } = await sb.from('cards')
       .update({ question, answer })
       .eq('id', state.editingCardId);
     if (error) { toast(error.message, true); setLoading(false); return; }
     toast('Notecard updated.');
   } else {
     const position = state.currentCards.length;
-    const { error } = await supabase.from('cards')
+    const { error } = await sb.from('cards')
       .insert({ question, answer, set_id: state.currentSet.id, position });
     if (error) { toast(error.message, true); setLoading(false); return; }
     toast('Notecard added.');
@@ -623,7 +623,7 @@ async function finishQuiz() {
 
   // best-effort: log the attempt (won't block results if it fails)
   try {
-    await supabase.from('quiz_attempts').insert({
+    await sb.from('quiz_attempts').insert({
       set_id: state.currentSet.id,
       user_id: state.user.id,
       correct_count: q.correct,
@@ -664,7 +664,7 @@ async function finishQuiz() {
 // ============================================================
 
 (async function boot() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await sb.auth.getSession();
   if (session && session.user) {
     state.user = session.user;
     el('user-email').textContent = session.user.email;
